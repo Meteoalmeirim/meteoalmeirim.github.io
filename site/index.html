@@ -45,6 +45,15 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(24px,4vw,34px);lin
 .range .k{font-size:12px;color:var(--muted)}
 .hi{color:var(--warm)}.lo{color:var(--cool)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card.extra{grid-column:1/-1}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 18px;margin:4px 0 0}
+.kv div{min-width:0}
+.kv dt{font-size:12px;color:var(--muted)}
+.kv dd{margin:2px 0 0;font-family:var(--mono);font-size:17px;font-variant-numeric:tabular-nums}
+.aq{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:12px}
+.aq-badge{display:inline-block;padding:3px 10px;font-size:13px;font-weight:600;color:#1a1a1a;background:var(--line)}
+@media (max-width:820px){.aq{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.aq{grid-template-columns:minmax(0,1fr)}}
 .card.light{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px}
 .card.light .bolt{width:34px;height:34px;flex:none;fill:var(--muted)}
 .card.light .light-txt{flex:1;min-width:0}
@@ -254,7 +263,7 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
       <h2>Chuva</h2>
       <div class="big"><span id="rain">--</span><small>mm hoje</small></div>
       <div class="note">intensidade <b id="rrate">--</b> mm/h</div>
-      <div class="note" id="rainMore" hidden>mês <b id="rmonth">--</b> mm · ano <b id="ryear">--</b> mm</div>
+      <div class="note" id="rainMore" hidden>última hora <b id="r1h">--</b> · 24 h <b id="r24">--</b> · semana <b id="rweek">--</b> mm<br>mês <b id="rmonth">--</b> mm · ano <b id="ryear">--</b> mm<span id="revWrap" hidden> · episódio atual <b id="revent">--</b> mm</span></div>
     </div>
     <div class="card">
       <h2>Índice UV</h2>
@@ -265,6 +274,16 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
       <h2>Radiação solar</h2>
       <div class="big"><span id="sol">--</span><small>W/m²</small></div>
       <div class="note">máximo hoje <b id="solmax">--</b> W/m²</div>
+    </div>
+    <div class="card extra" id="extraCard" hidden>
+      <h2>Mais dados da estação</h2>
+      <dl class="kv">
+        <div><dt>Temperatura aparente</dt><dd id="xApp">--</dd></div>
+        <div><dt>Direção média do vento (10 min)</dt><dd id="xDir10">--</dd></div>
+        <div><dt>Pressão absoluta</dt><dd id="xPabs">--</dd></div>
+        <div><dt>Défice de pressão de vapor</dt><dd id="xVpd">--</dd></div>
+        <div><dt>Interior · ponto de orvalho</dt><dd id="xInDew">--</dd></div>
+      </dl>
     </div>
     <div class="card light" id="lightCard">
       <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 13h6l-1 9 8-12h-6z"/></svg>
@@ -277,6 +296,37 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
     </div>
   </div>
 
+  <section id="aqSection" hidden>
+    <div class="sec-hd">
+      <h3>Qualidade do ar</h3>
+      <span class="note" id="aqInfo">sensor Ecowitt WH46D</span>
+    </div>
+    <div class="aq">
+      <div class="card aq-main">
+        <h2>Partículas finas PM2.5</h2>
+        <div class="big"><span id="pm25">--</span><small>µg/m³</small></div>
+        <div><span class="aq-badge" id="aqBadge">--</span></div>
+        <div class="note">índice de qualidade do ar (24 h) <b id="aqi24">--</b> · agora <b id="aqiNow">--</b></div>
+      </div>
+      <div class="card">
+        <h2>PM10</h2>
+        <div class="big"><span id="pm10">--</span><small>µg/m³</small></div>
+        <div class="note">índice 24 h <b id="aqi10">--</b></div>
+      </div>
+      <div class="card">
+        <h2>PM1 · PM4</h2>
+        <div class="big"><span id="pm1">--</span><small>·</small> <span id="pm4">--</span><small>µg/m³</small></div>
+        <div class="note">partículas muito finas e finas</div>
+      </div>
+      <div class="card">
+        <h2>CO₂</h2>
+        <div class="big"><span id="co2">--</span><small>ppm</small></div>
+        <div class="note">média 24 h <b id="co224">--</b> ppm</div>
+      </div>
+    </div>
+    <div class="note links" id="aqNote">Valores medidos pelo sensor da estação. Com nevoeiro ou humidade muito alta, o PM2.5 pode aparecer exagerado.</div>
+  </section>
+
   <section>
     <h3>Últimas 24 horas</h3>
     <div class="charts">
@@ -286,6 +336,8 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
       <div class="chart"><div class="hd"><span>Chuva acumulada</span><em id="c4">mm</em></div><svg id="chRain"></svg></div>
       <div class="chart"><div class="hd"><span>Radiação solar</span><em>W/m²</em></div><svg id="chSol"></svg></div>
       <div class="chart"><div class="hd"><span>Índice UV</span><em>UV</em></div><svg id="chUV"></svg></div>
+      <div class="chart" id="chAqBox" hidden><div class="hd"><span>Partículas PM2.5 e PM10</span><em>µg/m³ · PM10 a tracejado</em></div><svg id="chAq"></svg></div>
+      <div class="chart" id="chCo2Box" hidden><div class="hd"><span>CO₂</span><em>ppm</em></div><svg id="chCo2"></svg></div>
     </div>
   </section>
 
@@ -440,6 +492,13 @@ async function loadEcowitt(){
   const o={epoch:tsec,humidity:num(O.humidity),winddir:num(W.wind_direction),uv:num(S.uvi),solarRadiation:num(S.solar),
     feels:num(O.feels_like),indoorT:num(I.temperature),indoorH:num(I.humidity),
     rainMonth:num(R.monthly),rainYear:num(R.yearly),battery:rt.battery||null,
+    rain1h:num(R["1_hour"]),rain24:num(R["24_hours"]),rainWeek:num(R.weekly),rainEvent:num(R.event),
+    appT:num(O.app_temp),dir10:num(W["10_minute_average_wind_direction"]),pAbs:num(P.absolute),
+    vpdKpa:num(O.vpd)==null?null:num(O.vpd)*3.38639,inDew:num(I.dew_point),
+    aq:rt.pm25_aqi_combo||rt.co2_aqi_combo?{pm25:num(rt.pm25_aqi_combo?.pm25),aqiNow:num(rt.pm25_aqi_combo?.real_time_aqi),aqi24:num(rt.pm25_aqi_combo?.["24_hours_aqi"]),
+      pm10:num(rt.pm10_aqi_combo?.pm10),aqi10:num(rt.pm10_aqi_combo?.["24_hours_aqi"]),pm1:num(rt.pm1_aqi_combo?.pm1),pm4:num(rt.pm4_aqi_combo?.pm4),
+      co2:num(rt.co2_aqi_combo?.co2),co224:num(rt.co2_aqi_combo?.["24_hours_average"]),
+      t:num(rt.t_rh_aqi_combo?.temperature),h:num(rt.t_rh_aqi_combo?.humidity)}:null,
     metric:{temp:num(O.temperature),dewpt:num(O.dew_point),windSpeed:num(W.wind_speed),windGust:num(W.wind_gust),
       pressure:num(P.relative),precipTotal:num(R.daily),precipRate:num(R.rain_rate)}};
   // histórico de 5 em 5 minutos (últimas 24 h)
@@ -448,6 +507,15 @@ async function loadEcowitt(){
   const rows={};
   for(const [k,sr] of Object.entries(series)){const l=sr&&sr.list;if(!l)continue;
     for(const [ts,v] of Object.entries(l)){const t=Number(ts)*1000;if(!(t>now-24*3600e3))continue;const n=Number(v);if(v===""||isNaN(n))continue;(rows[t]??={t})[k]=n}}
+  // histórico da qualidade do ar (pedido à parte: se falhar, não estraga o resto)
+  try{
+    const aq=new URLSearchParams({start_date:lisbonStr(now-25*3600e3),end_date:lisbonStr(now+3600e3),cycle_type:"5min",
+      call_back:"pm25_aqi_combo.pm25,pm10_aqi_combo.pm10,co2_aqi_combo.co2"});
+    const A=await ecoJSON(`${ECO_API}history?${ECO_KEYS}&${ECO_UNITS}&${aq}`);
+    const aqs={pm25:A.pm25_aqi_combo?.pm25,pm10:A.pm10_aqi_combo?.pm10,co2:A.co2_aqi_combo?.co2};
+    for(const [k,sr] of Object.entries(aqs)){const l=sr&&sr.list;if(!l)continue;
+      for(const [ts,v] of Object.entries(l)){const t=Number(ts)*1000;if(!(t>now-24*3600e3))continue;const n=Number(v);if(v===""||isNaN(n))continue;(rows[t]??={t})[k]=n}}
+  }catch(e){}
   const hist=Object.values(rows).sort((a,b)=>a.t-b.t).map(r=>({...r,tmax:r.temp,tmin:r.temp}));
   return {o,hist};
 }
@@ -498,9 +566,31 @@ function renderCurrent(o){
   if(o.indoorT!=null)$("indoor").textContent=f(o.indoorT)+" °C"+(o.indoorH!=null?" · "+f(o.indoorH,0)+" %":"");
   $("rainMore").hidden=o.rainMonth==null&&o.rainYear==null;
   $("rmonth").textContent=f(o.rainMonth);$("ryear").textContent=f(o.rainYear);
+  $("r1h").textContent=f(o.rain1h);$("r24").textContent=f(o.rain24);$("rweek").textContent=f(o.rainWeek);
+  $("revWrap").hidden=!(o.rainEvent>0);$("revent").textContent=f(o.rainEvent);
+  // mais dados
+  $("extraCard").hidden=o.appT==null&&o.pAbs==null;
+  $("xApp").textContent=o.appT==null?"--":f(o.appT)+" °C";
+  $("xDir10").textContent=o.dir10==null?"--":dirName(o.dir10)+" ("+f(o.dir10,0)+"°)";
+  $("xPabs").textContent=o.pAbs==null?"--":f(o.pAbs)+" hPa";
+  $("xVpd").textContent=o.vpdKpa==null?"--":f(o.vpdKpa,2)+" kPa";
+  $("xInDew").textContent=o.inDew==null?"--":f(o.inDew)+" °C";
+  // qualidade do ar (índice AQI da escala americana, a que a Ecowitt usa)
+  const A=o.aq;$("aqSection").hidden=!A;
+  if(A){
+    const AQL=[[50,"Bom","#3f9e4d"],[100,"Moderado","#f2d43b"],[150,"Insalubre p/ grupos sensíveis","#ee8a24"],[200,"Insalubre","#d52b24"],[300,"Muito insalubre","#8e44ad"],[1e9,"Perigoso","#6e1210"]];
+    const ref=A.aqi24??A.aqiNow,l=ref==null?null:AQL.find(x=>ref<=x[0]);
+    $("pm25").textContent=f(A.pm25);$("pm10").textContent=f(A.pm10);$("pm1").textContent=f(A.pm1);$("pm4").textContent=f(A.pm4);
+    $("aqi24").textContent=A.aqi24==null?"--":f(A.aqi24,0);$("aqiNow").textContent=A.aqiNow==null?"--":f(A.aqiNow,0);$("aqi10").textContent=A.aqi10==null?"--":f(A.aqi10,0);
+    $("aqBadge").textContent=l?l[1]:"--";$("aqBadge").style.background=l?l[2]:"";$("aqBadge").style.color=l&&ref>150?"#fff":"#1a1a1a";
+    $("co2").textContent=A.co2==null?"--":f(A.co2,0);$("co224").textContent=A.co224==null?"--":f(A.co224,0);
+    if(A.t!=null)$("aqInfo").textContent=`sensor Ecowitt WH46D · ${f(A.t)} °C · ${f(A.h,0)} % no sensor`;
+    $("aqNote").textContent="Valores medidos pelo sensor da estação."+((o.humidity??0)>=85?" ⚠ Humidade muito alta agora: o PM2.5 pode estar exagerado.":" Com nevoeiro ou humidade muito alta, o PM2.5 pode aparecer exagerado.");
+  }
   const low=[];const B=o.battery||{};
   const bv=num(B.haptic_array_battery);if(bv!=null&&bv<2.4)low.push("sensor exterior");
   const bl=num(B.lightning_sensor);if(bl!=null&&bl<=1)low.push("detetor de trovoadas");
+  const ba=num(B.aqi_combo_sensor);if(ba!=null&&ba<=1)low.push("sensor da qualidade do ar");
   $("batt").hidden=!low.length;$("batt").textContent=low.length?"⚠ Bateria fraca: "+low.join(", "):"";
   $("feels").textContent=f(feels)+" °C";
   $("dew").textContent=f(m.dewpt)+" °C";
@@ -570,6 +660,10 @@ function renderCharts(){
   chart($("chRain"),[{data:h.map(x=>({t:x.t,v:x.rain})),color:css("--rain")}],{zero:1,fill:1,pad:2});
   chart($("chSol"),[{data:h.map(x=>({t:x.t,v:x.sol})),color:css("--warm")}],{zero:1,fill:1,pad:50});
   chart($("chUV"),[{data:h.map(x=>({t:x.t,v:x.uv})),color:"#8e44ad"}],{zero:1,fill:1,pad:3});
+  const hasPm=h.some(x=>x.pm25!=null),hasCo2=h.some(x=>x.co2!=null);
+  $("chAqBox").hidden=!hasPm;$("chCo2Box").hidden=!hasCo2;
+  if(hasPm)chart($("chAq"),[{data:h.map(x=>({t:x.t,v:x.pm25})),color:css("--accent")},{data:h.map(x=>({t:x.t,v:x.pm10})),color:css("--muted"),w:1.2,dash:1}],{zero:1,fill:1,pad:10});
+  if(hasCo2)chart($("chCo2"),[{data:h.map(x=>({t:x.t,v:x.co2})),color:css("--dew")}],{pad:40});
   $("c1").textContent="°C · orvalho a tracejado";
   $("c2").textContent="km/h · rajada a tracejado";
 }
