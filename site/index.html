@@ -51,7 +51,7 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(24px,4vw,34px);lin
 .kv dt{font-size:12px;color:var(--muted)}
 .kv dd{margin:2px 0 0;font-family:var(--mono);font-size:17px;font-variant-numeric:tabular-nums}
 .aq-charts{margin-top:12px}
-.aq{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:12px}
+.aq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .aq-badge{display:inline-block;padding:3px 10px;font-size:13px;font-weight:600;color:#1a1a1a;background:var(--line)}
 @media (max-width:820px){.aq{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:420px){.aq{grid-template-columns:minmax(0,1fr)}}
@@ -304,7 +304,7 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
     </div>
     <div class="aq">
       <div class="card aq-main">
-        <h2>Partículas finas PM2.5</h2>
+        <h2>PM2.5</h2>
         <div class="big"><span id="pm25">--</span><small>µg/m³</small></div>
         <div><span class="aq-badge" id="aqBadge">--</span></div>
         <div class="note">índice de qualidade do ar (24 h) <b id="aqi24">--</b> · agora <b id="aqiNow">--</b></div>
@@ -312,16 +312,25 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
       <div class="card">
         <h2>PM10</h2>
         <div class="big"><span id="pm10">--</span><small>µg/m³</small></div>
+        <div><span class="aq-badge" id="bPm10">--</span></div>
         <div class="note">índice 24 h <b id="aqi10">--</b></div>
       </div>
       <div class="card">
-        <h2>PM1 · PM4</h2>
-        <div class="big"><span id="pm1">--</span><small>·</small> <span id="pm4">--</span><small>µg/m³</small></div>
-        <div class="note">partículas muito finas e finas</div>
+        <h2>PM1</h2>
+        <div class="big"><span id="pm1">--</span><small>µg/m³</small></div>
+        <div><span class="aq-badge" id="bPm1">--</span></div>
+        <div class="note">índice 24 h <b id="aqi1">--</b></div>
+      </div>
+      <div class="card">
+        <h2>PM4</h2>
+        <div class="big"><span id="pm4">--</span><small>µg/m³</small></div>
+        <div><span class="aq-badge" id="bPm4">--</span></div>
+        <div class="note">índice 24 h <b id="aqi4">--</b></div>
       </div>
       <div class="card">
         <h2>CO₂</h2>
         <div class="big"><span id="co2">--</span><small>ppm</small></div>
+        <div><span class="aq-badge" id="bCo2">--</span></div>
         <div class="note">média 24 h <b id="co224">--</b> ppm</div>
       </div>
     </div>
@@ -499,7 +508,8 @@ async function loadEcowitt(){
     appT:num(O.app_temp),dir10:num(W["10_minute_average_wind_direction"]),pAbs:num(P.absolute),
     vpdKpa:num(O.vpd)==null?null:num(O.vpd)*3.38639,inDew:num(I.dew_point),
     aq:rt.pm25_aqi_combo||rt.co2_aqi_combo?{pm25:num(rt.pm25_aqi_combo?.pm25),aqiNow:num(rt.pm25_aqi_combo?.real_time_aqi),aqi24:num(rt.pm25_aqi_combo?.["24_hours_aqi"]),
-      pm10:num(rt.pm10_aqi_combo?.pm10),aqi10:num(rt.pm10_aqi_combo?.["24_hours_aqi"]),pm1:num(rt.pm1_aqi_combo?.pm1),pm4:num(rt.pm4_aqi_combo?.pm4),
+      pm10:num(rt.pm10_aqi_combo?.pm10),aqi10:num(rt.pm10_aqi_combo?.["24_hours_aqi"])??num(rt.pm10_aqi_combo?.real_time_aqi),pm1:num(rt.pm1_aqi_combo?.pm1),pm4:num(rt.pm4_aqi_combo?.pm4),
+      aqi1:num(rt.pm1_aqi_combo?.["24_hours_aqi"])??num(rt.pm1_aqi_combo?.real_time_aqi),aqi4:num(rt.pm4_aqi_combo?.["24_hours_aqi"])??num(rt.pm4_aqi_combo?.real_time_aqi),
       co2:num(rt.co2_aqi_combo?.co2),co224:num(rt.co2_aqi_combo?.["24_hours_average"]),
       t:num(rt.t_rh_aqi_combo?.temperature),h:num(rt.t_rh_aqi_combo?.humidity)}:null,
     metric:{temp:num(O.temperature),dewpt:num(O.dew_point),windSpeed:num(W.wind_speed),windGust:num(W.wind_gust),
@@ -581,11 +591,17 @@ function renderCurrent(o){
   // qualidade do ar (índice AQI da escala americana, a que a Ecowitt usa)
   const A=o.aq;$("aqSection").hidden=!A;
   if(A){
-    const AQL=[[50,"Bom","#3f9e4d"],[100,"Moderado","#f2d43b"],[150,"Insalubre p/ grupos sensíveis","#ee8a24"],[200,"Insalubre","#d52b24"],[300,"Muito insalubre","#8e44ad"],[1e9,"Perigoso","#6e1210"]];
+    const AQL=[[50,"Bom","#3f9e4d"],[100,"Moderado","#f2d43b"],[150,"Mau p/ sensíveis","#ee8a24"],[200,"Insalubre","#d52b24"],[300,"Muito insalubre","#8e44ad"],[1e9,"Perigoso","#6e1210"]];
     const ref=A.aqi24??A.aqiNow,l=ref==null?null:AQL.find(x=>ref<=x[0]);
     $("pm25").textContent=f(A.pm25);$("pm10").textContent=f(A.pm10);$("pm1").textContent=f(A.pm1);$("pm4").textContent=f(A.pm4);
     $("aqi24").textContent=A.aqi24==null?"--":f(A.aqi24,0);$("aqiNow").textContent=A.aqiNow==null?"--":f(A.aqiNow,0);$("aqi10").textContent=A.aqi10==null?"--":f(A.aqi10,0);
-    $("aqBadge").textContent=l?l[1]:"--";$("aqBadge").style.background=l?l[2]:"";$("aqBadge").style.color=l&&ref>150?"#fff":"#1a1a1a";
+    const badge=(id,v,scale)=>{const e=$(id),x=v==null?null:scale.find(s=>v<=s[0]);
+      e.textContent=x?x[1]:"--";e.style.background=x?x[2]:"";e.style.color=x&&x[3]?"#fff":"#1a1a1a"};
+    const AQS=AQL.map((x,i)=>[...x,i>=3]);
+    badge("aqBadge",ref,AQS);badge("bPm10",A.aqi10,AQS);badge("bPm1",A.aqi1,AQS);badge("bPm4",A.aqi4,AQS);
+    // CO2: até 800 ppm Bom, 800–1200 Moderado, 1200–2000 Fraco, acima de 2000 Mau
+    badge("bCo2",A.co2,[[800,"Bom","#3f9e4d"],[1200,"Moderado","#f2d43b"],[2000,"Fraco","#ee8a24"],[1e9,"Mau","#d52b24",1]]);
+    $("aqi1").textContent=A.aqi1==null?"--":f(A.aqi1,0);$("aqi4").textContent=A.aqi4==null?"--":f(A.aqi4,0);
     $("co2").textContent=A.co2==null?"--":f(A.co2,0);$("co224").textContent=A.co224==null?"--":f(A.co224,0);
     $("aqInfo").textContent="ar exterior · sensor Ecowitt WH46D";
     $("aqNote").textContent="Valores medidos pelo sensor da estação."+((o.humidity??0)>=85?" ⚠ Humidade muito alta agora: o PM2.5 pode estar exagerado.":" Com nevoeiro ou humidade muito alta, o PM2.5 pode aparecer exagerado.");
