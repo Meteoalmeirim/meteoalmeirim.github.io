@@ -51,6 +51,15 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(24px,4vw,34px);lin
 .kv dt{font-size:12px;color:var(--muted)}
 .kv dd{margin:2px 0 0;font-family:var(--mono);font-size:17px;font-variant-numeric:tabular-nums}
 .aq-charts{margin-top:12px}
+.aq-sum{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;background:var(--surface);border:1px solid var(--line);border-left:8px solid var(--aqc,var(--line));padding:14px 16px;margin-bottom:12px}
+.aq-sum-txt{flex:1 1 320px;min-width:0}
+.aq-sum-title{font-family:var(--display);font-weight:700;font-size:20px;line-height:1.2}
+.aq-sum-adv{margin-top:4px;color:var(--muted)}
+.aq-scale{flex:0 1 300px;min-width:220px}
+.aq-bar{position:relative;display:flex;height:10px}
+.aq-bar i{flex:1}
+.aq-bar b{position:absolute;top:-5px;width:4px;height:20px;background:var(--fg);border:2px solid var(--surface);transform:translateX(-50%);left:0}
+.aq-scale-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
 .aq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .aq-badge{display:inline-block;padding:3px 10px;font-size:13px;font-weight:600;color:#1a1a1a;background:var(--line)}
 @media (max-width:820px){.aq{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -302,36 +311,46 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
       <h3>Qualidade do ar</h3>
       <span class="note" id="aqInfo">sensor Ecowitt WH46D</span>
     </div>
+    <div class="aq-sum" id="aqSum">
+      <div class="aq-sum-txt">
+        <div class="aq-sum-title" id="aqSumTitle">A avaliar a qualidade do ar…</div>
+        <div class="aq-sum-adv" id="aqSumAdv"></div>
+      </div>
+      <div class="aq-scale" aria-hidden="true">
+        <div class="aq-bar"><i style="background:#3f9e4d"></i><i style="background:#f2d43b"></i><i style="background:#ee8a24"></i><i style="background:#d52b24"></i><i style="background:#8e44ad"></i><i style="background:#6e1210"></i><b id="aqMark"></b></div>
+        <div class="aq-scale-lbl"><span>Bom</span><span>Moderado</span><span>Mau</span><span>Perigoso</span></div>
+      </div>
+    </div>
     <div class="aq">
-      <div class="card aq-main">
-        <h2>PM2.5</h2>
+      <div class="card">
+        <h2>PM2.5 · partículas finas</h2>
         <div class="big"><span id="pm25">--</span><small>µg/m³</small></div>
         <div><span class="aq-badge" id="aqBadge">--</span></div>
-        <div class="note">índice de qualidade do ar (24 h) <b id="aqi24">--</b> · agora <b id="aqiNow">--</b></div>
+        <div class="note">fumo, escapes e poluição. São as que mais afetam a saúde.</div>
       </div>
       <div class="card">
-        <h2>PM10</h2>
+        <h2>PM10 · poeiras</h2>
         <div class="big"><span id="pm10">--</span><small>µg/m³</small></div>
         <div><span class="aq-badge" id="bPm10">--</span></div>
-        <div class="note">índice 24 h <b id="aqi10">--</b></div>
+        <div class="note">poeiras, pólenes e areias.</div>
       </div>
       <div class="card">
-        <h2>PM1</h2>
+        <h2>PM1 · ultrafinas</h2>
         <div class="big"><span id="pm1">--</span><small>µg/m³</small></div>
         <div><span class="aq-badge" id="bPm1">--</span></div>
-        <div class="note">índice 24 h <b id="aqi1">--</b></div>
+        <div class="note">fumo muito fino, que entra mais fundo nos pulmões.</div>
       </div>
       <div class="card">
-        <h2>PM4</h2>
+        <h2>PM4 · finas</h2>
         <div class="big"><span id="pm4">--</span><small>µg/m³</small></div>
         <div><span class="aq-badge" id="bPm4">--</span></div>
-        <div class="note">índice 24 h <b id="aqi4">--</b></div>
+        <div class="note">partículas entre o PM2.5 e o PM10.</div>
       </div>
       <div class="card">
-        <h2>CO₂</h2>
+        <h2>CO₂ · dióxido de carbono</h2>
         <div class="big"><span id="co2">--</span><small>ppm</small></div>
         <div><span class="aq-badge" id="bCo2">--</span></div>
-        <div class="note">média 24 h <b id="co224">--</b> ppm</div>
+        <div class="note">ao ar livre o normal é cerca de 420 ppm. Média 24 h: <b id="co224">--</b> ppm.</div>
       </div>
     </div>
     <div class="charts aq-charts">
@@ -594,16 +613,29 @@ function renderCurrent(o){
     const AQL=[[50,"Bom","#3f9e4d"],[100,"Moderado","#f2d43b"],[150,"Mau p/ sensíveis","#ee8a24"],[200,"Insalubre","#d52b24"],[300,"Muito insalubre","#8e44ad"],[1e9,"Perigoso","#6e1210"]];
     const ref=A.aqi24??A.aqiNow,l=ref==null?null:AQL.find(x=>ref<=x[0]);
     $("pm25").textContent=f(A.pm25);$("pm10").textContent=f(A.pm10);$("pm1").textContent=f(A.pm1);$("pm4").textContent=f(A.pm4);
-    $("aqi24").textContent=A.aqi24==null?"--":f(A.aqi24,0);$("aqiNow").textContent=A.aqiNow==null?"--":f(A.aqiNow,0);$("aqi10").textContent=A.aqi10==null?"--":f(A.aqi10,0);
     const badge=(id,v,scale)=>{const e=$(id),x=v==null?null:scale.find(s=>v<=s[0]);
       e.textContent=x?x[1]:"--";e.style.background=x?x[2]:"";e.style.color=x&&x[3]?"#fff":"#1a1a1a"};
     const AQS=AQL.map((x,i)=>[...x,i>=3]);
     badge("aqBadge",ref,AQS);badge("bPm10",A.aqi10,AQS);badge("bPm1",A.aqi1,AQS);badge("bPm4",A.aqi4,AQS);
     // CO2: até 800 ppm Bom, 800–1200 Moderado, 1200–2000 Fraco, acima de 2000 Mau
     badge("bCo2",A.co2,[[800,"Bom","#3f9e4d"],[1200,"Moderado","#f2d43b"],[2000,"Fraco","#ee8a24"],[1e9,"Mau","#d52b24",1]]);
-    $("aqi1").textContent=A.aqi1==null?"--":f(A.aqi1,0);$("aqi4").textContent=A.aqi4==null?"--":f(A.aqi4,0);
     $("co2").textContent=A.co2==null?"--":f(A.co2,0);$("co224").textContent=A.co224==null?"--":f(A.co224,0);
     $("aqInfo").textContent="ar exterior · sensor Ecowitt WH46D";
+    // resumo em linguagem simples: pior valor entre PM2.5 e PM10
+    const worst=Math.max(A.aqi24??A.aqiNow??-1,A.aqi10??-1);
+    const SUM=[[50,"O ar está bom","Ar limpo. Pode fazer atividades ao ar livre sem preocupações."],
+      [100,"O ar está razoável","Aceitável para a maioria. Pessoas muito sensíveis podem notar algum desconforto em esforços longos ao ar livre."],
+      [150,"O ar está mau para pessoas sensíveis","Crianças, idosos, grávidas e pessoas com asma, bronquite ou doença cardíaca devem reduzir esforços ao ar livre."],
+      [200,"O ar está mau","Todos devem reduzir esforços ao ar livre. Pessoas sensíveis devem evitá-los."],
+      [300,"O ar está muito mau","Evite atividades ao ar livre e mantenha as janelas fechadas."],
+      [1e9,"O ar está perigoso","Fique em casa com janelas e portas fechadas. Siga as indicações da Proteção Civil."]];
+    if(worst>=0){const i=SUM.findIndex(x=>worst<=x[0]);
+      $("aqSumTitle").textContent=SUM[i][1];$("aqSumAdv").textContent=SUM[i][2];
+      $("aqSum").style.setProperty("--aqc",AQL[i][2]);
+      // posição na barra: cada categoria ocupa 1/6 da largura
+      const lims=[0,50,100,150,200,300,500],seg=Math.min(5,i),fr=Math.min(1,Math.max(0,(worst-lims[seg])/(lims[seg+1]-lims[seg])));
+      $("aqMark").style.left=((seg+fr)/6*100).toFixed(1)+"%";$("aqMark").hidden=false;
+    }else{$("aqSumTitle").textContent="Sem dados de qualidade do ar de momento";$("aqSumAdv").textContent="";$("aqMark").hidden=true}
     $("aqNote").textContent="Valores medidos pelo sensor da estação."+((o.humidity??0)>=85?" ⚠ Humidade muito alta agora: o PM2.5 pode estar exagerado.":" Com nevoeiro ou humidade muito alta, o PM2.5 pode aparecer exagerado.");
   }
   const low=[];const B=o.battery||{};
