@@ -646,11 +646,11 @@ function renderCurrent(o){
   }
 }
 
-function chart(svg,series,{zero=false,fill=null,pad=1}={}){
+function chart(svg,series,{zero=false,fill=null,pad=1,x0=null,x1=null}={}){
   const W=svg.clientWidth||500,H=170,L=34,R=8,T=8,B=20;
   const pts=series.flatMap(s=>s.data).filter(p=>p.v!=null);
   if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Sem dados</text>`;return}
-  const t0=Math.min(...pts.map(p=>p.t)),t1=Math.max(...pts.map(p=>p.t));
+  const t0=x0??Math.min(...pts.map(p=>p.t)),t1=x1??Math.max(...pts.map(p=>p.t));
   let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));
   if(zero)lo=0; if(hi-lo<pad){const c=(hi+lo)/2;hi=c+pad/2;lo=zero?0:c-pad/2}
   const sx=t=>L+(t-t0)/(t1-t0||1)*(W-L-R), sy=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
@@ -681,8 +681,8 @@ function renderCharts(){
   chart($("chUV"),[{data:h.map(x=>({t:x.t,v:x.uv})),color:"#8e44ad"}],{zero:1,fill:1,pad:3});
   const hasPm=h.some(x=>x.pm25!=null),hasCo2=h.some(x=>x.co2!=null);
   // gráficos do sensor da qualidade do ar (sempre visíveis; "Sem dados" enquanto o histórico não chega)
-  chart($("chAq"),hasPm?[{data:h.filter(x=>x.pm25!=null).map(x=>({t:x.t,v:x.pm25})),color:css("--accent")},{data:h.filter(x=>x.pm10!=null).map(x=>({t:x.t,v:x.pm10})),color:css("--muted"),w:1.2,dash:1}]:[{data:[],color:css("--accent")}],{zero:1,fill:1,pad:10});
-  chart($("chCo2"),hasCo2?[{data:h.filter(x=>x.co2!=null).map(x=>({t:x.t,v:x.co2})),color:css("--dew")}]:[{data:[],color:css("--dew")}],{pad:40});
+  chart($("chAq"),hasPm?[{data:h.filter(x=>x.pm25!=null).map(x=>({t:x.t,v:x.pm25})),color:css("--accent")},{data:h.filter(x=>x.pm10!=null).map(x=>({t:x.t,v:x.pm10})),color:css("--muted"),w:1.2,dash:1}]:[{data:[],color:css("--accent")}],{zero:1,fill:1,pad:10,x0:Date.now()-24*3600e3,x1:Date.now()});
+  chart($("chCo2"),hasCo2?[{data:h.filter(x=>x.co2!=null).map(x=>({t:x.t,v:x.co2})),color:css("--dew")}]:[{data:[],color:css("--dew")}],{pad:40,x0:Date.now()-24*3600e3,x1:Date.now()});
   $("c1").textContent="°C · orvalho a tracejado";
   $("c2").textContent="km/h · rajada a tracejado";
 }
