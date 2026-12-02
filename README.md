@@ -1,6 +1,6 @@
 # Estação Meteorológica de Almeirim (IALMEI2)
 
-Página pública da estação IALMEI2 (Ecowitt GW2000 com sensores WS90 e WH57), com:
+Página pública da estação IALMEI2 (Ecowitt GW2000 com sensores WS90, WH57 e WH46D), com:
 
 - dados da estação (Ecowitt, com reserva no Weather Underground), atualizados a cada 5 minutos;
 - detetor de trovoadas da estação (Ecowitt WH57);
