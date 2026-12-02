@@ -584,7 +584,7 @@ function renderCurrent(o){
     $("aqi24").textContent=A.aqi24==null?"--":f(A.aqi24,0);$("aqiNow").textContent=A.aqiNow==null?"--":f(A.aqiNow,0);$("aqi10").textContent=A.aqi10==null?"--":f(A.aqi10,0);
     $("aqBadge").textContent=l?l[1]:"--";$("aqBadge").style.background=l?l[2]:"";$("aqBadge").style.color=l&&ref>150?"#fff":"#1a1a1a";
     $("co2").textContent=A.co2==null?"--":f(A.co2,0);$("co224").textContent=A.co224==null?"--":f(A.co224,0);
-    if(A.t!=null)$("aqInfo").textContent=`sensor Ecowitt WH46D · ${f(A.t)} °C · ${f(A.h,0)} % no sensor`;
+    $("aqInfo").textContent="ar exterior · sensor Ecowitt WH46D";
     $("aqNote").textContent="Valores medidos pelo sensor da estação."+((o.humidity??0)>=85?" ⚠ Humidade muito alta agora: o PM2.5 pode estar exagerado.":" Com nevoeiro ou humidade muito alta, o PM2.5 pode aparecer exagerado.");
   }
   const low=[];const B=o.battery||{};
