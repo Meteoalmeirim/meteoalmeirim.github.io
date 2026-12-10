@@ -505,18 +505,34 @@ const ECO_UNITS="temp_unitid=1&pressure_unitid=3&wind_speed_unitid=7&rainfall_un
 const ECO_API="https://api.ecowitt.net/api/v3/device/";
 const num=x=>{if(!x||x.value===""||x.value==null)return null;const n=Number(x.value);return isNaN(n)?null:n};
 const lisbonStr=ms=>new Date(ms).toLocaleString("sv-SE",{timeZone:"Europe/Lisbon"}); // AAAA-MM-DD HH:MM:SS
-async function ecoJSON(url){
-  const r=await fetch(url);if(!r.ok)throw new Error("Ecowitt HTTP "+r.status);
-  const j=await r.json();if(j.code!==0||!j.data)throw new Error("Ecowitt: "+(j.msg||"sem dados"));
-  return j.data;
+// A Ecowitt recusa pedidos feitos muito seguidos com a mesma chave: os pedidos passam por
+// uma fila (um de cada vez, com um pequeno intervalo) e são repetidos se forem recusados.
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let ecoQueue=Promise.resolve();
+function ecoJSON(url,tries=3){
+  const run=async()=>{
+    let last;
+    for(let i=0;i<tries;i++){
+      try{
+        const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw new Error("Ecowitt HTTP "+r.status);
+        const j=await r.json();if(j.code!==0||!j.data)throw new Error("Ecowitt: "+(j.msg||"sem dados"));
+        return j.data;
+      }catch(e){last=e;await sleep(1500*(i+1))}
+    }
+    throw last;
+  };
+  const p=ecoQueue.then(run,run);
+  ecoQueue=p.then(()=>sleep(700),()=>sleep(700));
+  return p;
 }
+let lastRT=null; // última leitura completa da Ecowitt (usada também pelo detetor de trovoadas)
 async function loadEcowitt(){
   const now=Date.now();
   const hq=new URLSearchParams({start_date:lisbonStr(now-25*3600e3),end_date:lisbonStr(now+3600e3),cycle_type:"5min",
     call_back:"outdoor.temperature,outdoor.dew_point,wind.wind_speed,wind.wind_gust,pressure.relative,rainfall_piezo.daily,solar_and_uvi.solar,solar_and_uvi.uvi"});
-  const [rt,hi]=await Promise.all([
-    ecoJSON(`${ECO_API}real_time?${ECO_KEYS}&${ECO_UNITS}&call_back=all`),
-    ecoJSON(`${ECO_API}history?${ECO_KEYS}&${ECO_UNITS}&${hq}`).catch(()=>null)]);
+  const rt=await ecoJSON(`${ECO_API}real_time?${ECO_KEYS}&${ECO_UNITS}&call_back=all&lightning_unitid=1`);
+  lastRT={data:rt,at:Date.now()};
+  const hi=await ecoJSON(`${ECO_API}history?${ECO_KEYS}&${ECO_UNITS}&${hq}`).catch(()=>null);
   const O=rt.outdoor||{},W=rt.wind||{},P=rt.pressure||{},R=rt.rainfall_piezo||rt.rainfall||{},S=rt.solar_and_uvi||{},I=rt.indoor||{};
   const tsec=Number(O.temperature?.time||W.wind_speed?.time||0);
   if(!tsec||num(O.temperature)==null)throw new Error("Ecowitt sem leitura exterior");
@@ -543,7 +559,7 @@ async function loadEcowitt(){
   try{
     const aq=new URLSearchParams({start_date:lisbonStr(now-25*3600e3),end_date:lisbonStr(now+3600e3),cycle_type:"5min",
       call_back:"pm25_aqi_combo.pm25,pm10_aqi_combo.pm10,co2_aqi_combo.co2"});
-    const A=await ecoJSON(`${ECO_API}history?${ECO_KEYS}&${ECO_UNITS}&${aq}`);
+    const A=await ecoJSON(`${ECO_API}history?${ECO_KEYS}&${ECO_UNITS}&${aq}`,2);
     const aqs={pm25:A.pm25_aqi_combo?.pm25,pm10:A.pm10_aqi_combo?.pm10,co2:A.co2_aqi_combo?.co2};
     for(const [k,sr] of Object.entries(aqs)){const l=sr&&sr.list;if(!l)continue;
       for(const [ts,v] of Object.entries(l)){const t=Number(ts)*1000;if(!(t>now-24*3600e3))continue;const n=Number(v);if(v===""||isNaN(n))continue;(rows[t]??={t})[k]=n}}
@@ -567,13 +583,19 @@ async function getJSON(url){
   return r.json();
 }
 
+let retryTimer=null;
 async function load(){
+  clearTimeout(retryTimer);
   try{
-    let res,src="Ecowitt";
+    let res=null,src="Ecowitt";
     try{res=await loadEcowitt();
-      // se a Ecowitt não trouxer histórico (ou vier atrasada mais de 30 min), usa o Weather Underground
-      if(res.hist.length<6||Date.now()-res.o.epoch*1000>30*60e3)throw new Error("Ecowitt incompleta");
-    }catch(e){res=await loadWU();src="Weather Underground (reserva)"}
+      if(Date.now()-res.o.epoch*1000>30*60e3)throw new Error("Ecowitt atrasada");
+      // leitura atual da Ecowitt, mas sem histórico suficiente: os gráficos usam o histórico do Weather Underground
+      if(res.hist.length<6){try{const wu=await loadWU();res.hist=wu.hist;src="Ecowitt (gráficos: Weather Underground)"}catch(e){}}
+    }catch(e){
+      res=await loadWU();src="Weather Underground (reserva)";
+      retryTimer=setTimeout(load,60*1000); // volta a tentar a Ecowitt daqui a 1 minuto
+    }
     $("error").hidden=true;
     $("srcName").textContent=src;
     history=res.hist;
@@ -1038,9 +1060,9 @@ function agoTxt(ms){const m=Math.round((Date.now()-ms)/60000);if(m<1)return "ago
 async function loadLightning(){
   const card=$("lightCard");
   try{
-    const r=await fetch(ECO);if(!r.ok)throw 0;
-    const j=await r.json();if(j.code!==0||!j.data||!j.data.lightning)throw 0;
-    const L=j.data.lightning,n=Number(L.count?.value??0),d=L.distance;
+    const data=lastRT&&Date.now()-lastRT.at<60e3?lastRT.data:await ecoJSON(ECO,2);
+    if(!data||!data.lightning)throw 0;
+    const L=data.lightning,n=Number(L.count?.value??0),d=L.distance;
     $("lightN").textContent=isNaN(n)?"--":n;
     let main,note="Deteta descargas elétricas até 40 km.",cls="";
     if(d&&d.value!==""&&d.value!=null){
@@ -1058,8 +1080,9 @@ async function loadLightning(){
     $("lightN").textContent="--";card.className="card light";
   }
 }
-load(); setInterval(load,5*60*1000);
-loadLightning(); setInterval(loadLightning,2*60*1000);
+// a leitura principal primeiro; o detetor de trovoadas aproveita-a
+load().then(loadLightning); setInterval(load,5*60*1000);
+setInterval(loadLightning,2*60*1000);
 loadVisits();
 loadRadar(); setInterval(loadRadar,5*60*1000);
 loadAvisos(); loadRCM(); loadTejo();
