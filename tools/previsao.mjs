@@ -13,7 +13,7 @@ async function main() {
   let out = null;
   if (KEY) {
     try {
-      const u = `https://my.meteoblue.com/packages/basic-day?apikey=${encodeURIComponent(KEY)}&lat=${LAT}&lon=${LON}&asl=${ASL}&format=json&tz=Europe%2FLisbon&forecast_days=7`;
+      const u = `https://my.meteoblue.com/packages/basic-day?apikey=${encodeURIComponent(KEY)}&lat=${LAT}&lon=${LON}&asl=${ASL}&format=json&tz=Europe%2FLisbon&forecast_days=7&windspeed=kmh&temperature=C&precipitationamount=mm`;
       const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
       const j = await r.json();
       if (!r.ok || j.error) throw new Error("meteoblue: " + (j.error_message || j.error || ("HTTP " + r.status)));

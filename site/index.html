@@ -89,8 +89,28 @@ section h3{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .fogos{border:1px solid var(--line);background:var(--surface)}
 .fogos iframe{display:block;border:0;width:100%;height:640px;max-width:100%}
 @media (max-width:600px){.fogos iframe{height:560px}}
-.forecast{background:#fff;border:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch}
-.forecast iframe{display:block;border:0;width:100%;min-width:760px;height:580px}
+/* previsão de 7 dias */
+.fc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.fcd{background:var(--surface);border:1px solid var(--line);padding:14px 12px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
+.fcd.today{border-color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.fcd .dn{font-weight:700;font-size:15px}
+.fcd .dd{font-size:12px;color:var(--muted);margin-top:-6px}
+.fcd .ic{width:58px;height:58px;margin:2px auto 0;display:block}
+.fcd .desc{font-size:12.5px;text-align:center;min-height:2.6em;line-height:1.3;color:var(--fg)}
+.fcd .tt{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.fcd .tmax{font-size:22px;font-weight:500;color:var(--warm)}
+.fcd .tmin{font-size:16px;color:var(--cool)}
+.fcd .trk{position:relative;height:6px;background:var(--line);border-radius:3px}
+.fcd .trk i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--cool),var(--warm))}
+.fcd .row{display:flex;align-items:center;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.fcd .row svg{width:15px;height:15px;flex:none}
+.fcd .row b{font-family:var(--mono);font-weight:500}
+.fcd .row small{color:var(--muted)}
+.fcd .pbar{height:4px;background:var(--line);margin-top:-4px}
+.fcd .pbar i{display:block;height:100%;background:var(--rain)}
+.fcd .ft{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:7px;margin-top:auto}
+.uvc{display:inline-block;padding:0 6px;font-weight:600;color:#1a1a1a}
+@media (max-width:980px){.fc{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;-webkit-overflow-scrolling:touch}.fcd{scroll-snap-align:start}}
 .charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .chart{background:var(--surface);border:1px solid var(--line);padding:14px 14px 8px;min-width:0}
 .chart .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
@@ -399,14 +419,10 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
   <section>
     <div class="sec-hd">
       <h3>Previsão para 7 dias</h3>
-      <span class="note">Almeirim · meteoblue</span>
+      <span class="note" id="fcInfo">Almeirim</span>
     </div>
-    <div class="forecast">
-      <iframe title="Previsão do tempo para 7 dias em Almeirim (meteoblue)" loading="lazy"
-        src="https://www.meteoblue.com/pt/tempo/widget/daily/almeirim_portugal_2271926?geoloc=fixed&days=7&tempunit=CELSIUS&windunit=KILOMETER_PER_HOUR&precipunit=MILLIMETER&coloured=coloured&pictoicon=1&maxtemperature=1&mintemperature=1&windspeed=1&windgust=0&winddirection=1&uv=0&humidity=0&precipitation=1&precipitationprobability=1&spot=1&pressure=0&layout=light"
-        sandbox="allow-same-origin allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
-    </div>
-    <div class="note links">Previsão: <a href="https://www.meteoblue.com/pt/tempo/semana/almeirim_portugal_2271926?utm_source=daily_widget&amp;utm_medium=linkus&amp;utm_content=daily&amp;utm_campaign=Weather%2BWidget" target="_blank" rel="noopener">meteoblue</a> · <a href="https://www.meteoblue.com/pt/tempo/semana/almeirim_portugal_2271926" target="_blank" rel="noopener">ver previsão detalhada</a></div>
+    <div class="fc" id="fcDays"><div class="note">A carregar a previsão…</div></div>
+    <div class="note links">Previsão: <a href="https://www.meteoblue.com/pt/tempo/semana/almeirim_portugal_2271926" target="_blank" rel="noopener">meteoblue</a>. Temperaturas: máxima e mínima do dia. A fiabilidade indica o grau de confiança da previsão.</div>
   </section>
 
   <section>
@@ -1080,6 +1096,65 @@ async function loadLightning(){
     $("lightN").textContent="--";card.className="card light";
   }
 }
+/* ---------- previsão de 7 dias (meteoblue, recolhida pelo GitHub) ---------- */
+// pictogramas diários da meteoblue (1–17) → descrição e tipo de ícone
+const PICTO={1:["Céu limpo","sun"],2:["Sol com poucas nuvens","sunc"],3:["Parcialmente nublado","sunc"],4:["Céu nublado","cloud"],5:["Nevoeiro","fog"],
+  6:["Nublado com chuva","rain"],7:["Aguaceiros com abertas","shower"],8:["Aguaceiros e possível trovoada","storm"],9:["Nublado com neve","snow"],
+  10:["Aguaceiros de neve","snow"],11:["Chuva e neve","sleet"],12:["Nublado com chuva fraca","drizzle"],13:["Nublado com neve fraca","snow"],
+  14:["Muito nublado com chuva","rain"],15:["Muito nublado com neve","snow"],16:["Muito nublado com chuva fraca","drizzle"],17:["Muito nublado com neve fraca","snow"]};
+function wxIcon(k){
+  const sun='<circle cx="22" cy="22" r="9" fill="#f5b82e"/><g stroke="#f5b82e" stroke-width="3" stroke-linecap="round"><path d="M22 4v5M22 35v5M4 22h5M35 22h5M9.3 9.3l3.5 3.5M31.2 31.2l3.5 3.5M9.3 34.7l3.5-3.5M31.2 12.8l3.5-3.5"/></g>';
+  const cloud=(x=0,y=0,c="#b9c6cd")=>`<path transform="translate(${x} ${y})" d="M16 46h28a10 10 0 0 0 0-20 14 14 0 0 0-26.6 3.6A8.3 8.3 0 0 0 16 46z" fill="${c}"/>`;
+  const drops=(n,len=7)=>Array.from({length:n},(_,i)=>`<path d="M${22+i*9} 50l-3 ${len}" stroke="#3a7fc4" stroke-width="3" stroke-linecap="round"/>`).join("");
+  const flakes=n=>Array.from({length:n},(_,i)=>`<circle cx="${23+i*9}" cy="54" r="2.6" fill="#8fb6d8"/>`).join("");
+  const m={
+    sun:`<g transform="translate(10 10)">${sun}</g>`,
+    sunc:`<g transform="translate(2 0) scale(.85)">${sun}</g>${cloud(4,4,"#c7d3d9")}`,
+    cloud:`${cloud(0,0,"#a9b8c0")}`,
+    fog:`${cloud(0,-6,"#b9c6cd")}<g stroke="#9aa9b1" stroke-width="3" stroke-linecap="round"><path d="M12 48h40M18 55h32"/></g>`,
+    rain:`${cloud(0,-6,"#8fa1ab")}${drops(3,9)}`,
+    drizzle:`${cloud(0,-6,"#a9b8c0")}${drops(2,5)}`,
+    shower:`<g transform="translate(2 -2) scale(.8)">${sun}</g>${cloud(4,-4,"#a9b8c0")}${drops(2,7)}`,
+    storm:`${cloud(0,-6,"#7d8f99")}<path d="M33 40l-7 11h6l-3 10 10-14h-6l4-7z" fill="#f2c522"/>${drops(1,7)}`,
+    snow:`${cloud(0,-6,"#b9c6cd")}${flakes(3)}`,
+    sleet:`${cloud(0,-6,"#a9b8c0")}${drops(1,7)}${flakes(2)}`};
+  return `<svg class="ic" viewBox="0 0 64 64" aria-hidden="true">${m[k]||m.cloud}</svg>`;
+}
+const UVL2=[[2,"#3f9e4d"],[5,"#f2d43b"],[7,"#ee8a24"],[10,"#d52b24"],[99,"#8e44ad"]];
+async function loadForecast(){
+  const box=$("fcDays");
+  try{
+    const r=await fetch("data/previsao.json",{cache:"no-store"});if(!r.ok)throw 0;
+    const j=await r.json(),d=j.day||{},n=(d.time||[]).length;if(!n)throw 0;
+    const tmaxW=Math.max(...d.temperature_max),tminW=Math.min(...d.temperature_min),span=Math.max(1,tmaxW-tminW);
+    const todayStr=lisbonDay(Date.now());
+    box.innerHTML=d.time.map((day,i)=>{
+      const dt=new Date(day+"T12:00:00"),isToday=day===todayStr;
+      const name=isToday?"Hoje":(day===lisbonDay(Date.now()+864e5)?"Amanhã":dt.toLocaleDateString("pt-PT",{weekday:"long"}).replace(/-feira/,""));
+      const p=PICTO[d.pictocode?.[i]]||["",""];
+      const tx=d.temperature_max[i],tn=d.temperature_min[i];
+      const left=(tn-tminW)/span*100,width=Math.max(4,(tx-tn)/span*100);
+      const pr=d.precipitation?.[i]??0,pp=d.precipitation_probability?.[i]??0;
+      const ws=d.windspeed_mean?.[i],wd=d.winddirection?.[i],uv=d.uvindex?.[i],fi=d.predictability?.[i];
+      const uvc=uv==null?null:UVL2.find(x=>uv<=x[0]);
+      return `<article class="fcd${isToday?" today":""}">
+        <div class="dn">${esc(name.charAt(0).toUpperCase()+name.slice(1))}</div>
+        <div class="dd">${dt.toLocaleDateString("pt-PT",{day:"numeric",month:"short"})}</div>
+        ${wxIcon(p[1])}
+        <div class="desc">${esc(p[0])}</div>
+        <div class="tt"><span class="tmax">${f(tx,0)}°</span><span class="tmin">${f(tn,0)}°</span></div>
+        <div class="trk" title="Variação de temperatura na semana"><i style="left:${left.toFixed(1)}%;width:${Math.min(100-left,width).toFixed(1)}%"></i></div>
+        <div class="row"><svg viewBox="0 0 24 24"><path d="M12 3c3 4.4 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.6 6-11z" fill="#3a7fc4"/></svg><b>${f(pr,pr<10?1:0)}</b><small>mm</small><span style="margin-left:auto"><b>${f(pp,0)}</b><small>%</small></span></div>
+        <div class="pbar" title="Probabilidade de chuva"><i style="width:${Math.min(100,pp)}%"></i></div>
+        <div class="row"><svg viewBox="0 0 24 24" style="transform:rotate(${(wd??0)+180}deg)"><path d="M12 3l5 14-5-3-5 3z" fill="var(--accent)"/></svg><b>${ws==null?"--":f(ws,0)}</b><small>km/h ${wd==null?"":dirName(wd)}</small></div>
+        <div class="ft"><span>UV ${uvc?`<span class="uvc" style="background:${uvc[1]};${uv>7?"color:#fff":""}">${f(uv,0)}</span>`:"--"}</span><span title="Fiabilidade da previsão">fiab. ${fi==null?"--":f(fi,0)+"%"}</span></div>
+      </article>`}).join("");
+    $("fcInfo").textContent="Almeirim · atualizada às "+hhmm(Date.parse(j.fetched_at))+(j.stale?" (última disponível)":"");
+  }catch(e){
+    box.innerHTML='<div class="note">Previsão indisponível de momento. <a href="https://www.meteoblue.com/pt/tempo/semana/almeirim_portugal_2271926" target="_blank" rel="noopener">Ver a previsão na meteoblue</a>.</div>';
+  }
+}
+loadForecast(); setInterval(loadForecast,30*60*1000);
 // a leitura principal primeiro; o detetor de trovoadas aproveita-a
 load().then(loadLightning); setInterval(load,5*60*1000);
 setInterval(loadLightning,2*60*1000);
