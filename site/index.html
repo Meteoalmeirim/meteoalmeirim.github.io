@@ -119,6 +119,20 @@ section h3{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .chart svg{display:block;width:100%;height:170px;margin-top:6px}
 .chart text{font-family:var(--mono);font-size:10px;fill:var(--muted)}
 .batt{color:#b07d10}
+/* botões de partilha e páginas de partilha (previsao/, qualidade-ar/) */
+.sh-wrap{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.share-btn{font:600 13px var(--body);color:var(--accent);background:var(--surface);border:1px solid var(--line);padding:6px 12px;cursor:pointer}
+.share-btn:hover{border-color:var(--accent)}
+.share-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.share-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;font-size:14px;z-index:1000}
+.share-back{display:none;font-weight:600;color:var(--accent);text-decoration:none;padding:12px 0}
+body[data-only] .wrap>*{display:none}
+body[data-only] .wrap>.banner{display:block}
+body[data-only] .wrap>header{display:flex}
+body[data-only] .wrap>footer,body[data-only] .wrap>.share-back{display:block}
+body[data-only="previsao"] .wrap>#secPrevisao{display:block}
+body[data-only="qualidade-ar"] .wrap>#aqSection:not([hidden]){display:block}
+body[data-only] .share-btn{display:none}
 .visits b{font-family:var(--mono);font-weight:500;color:var(--fg)}
 .err{background:var(--surface);border:1px solid #c8423b;padding:14px 16px}
 footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
@@ -340,7 +354,7 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
   <section id="aqSection" hidden>
     <div class="sec-hd">
       <h3>Qualidade do ar</h3>
-      <span class="note" id="aqInfo">sensor Ecowitt WH46D</span>
+      <span class="sh-wrap"><span class="note" id="aqInfo">sensor Ecowitt WH46D</span><button type="button" class="share-btn" data-share="qualidade-ar">Partilhar</button></span>
     </div>
     <div class="aq-sum" id="aqSum">
       <div class="aq-sum-txt">
@@ -427,10 +441,10 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
     </div>
   </section>
 
-  <section>
+  <section id="secPrevisao">
     <div class="sec-hd">
       <h3>Previsão para 7 dias</h3>
-      <span class="note" id="fcInfo">Almeirim</span>
+      <span class="sh-wrap"><span class="note" id="fcInfo">Almeirim</span><button type="button" class="share-btn" data-share="previsao">Partilhar</button></span>
     </div>
     <div class="fc" id="fcDays"><div class="note">A carregar a previsão…</div></div>
     <div class="note links">Previsão: <a href="https://www.meteoblue.com/pt/tempo/semana/almeirim_portugal_2271926" target="_blank" rel="noopener">meteoblue</a>. Temperaturas: máxima e mínima do dia. A fiabilidade indica o grau de confiança da previsão.</div>
@@ -507,6 +521,8 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
     </div>
     <div class="note links">Fonte: <a href="https://fogos.pt/pt/mapa?c=1403&amp;k=todos" target="_blank" rel="noopener">fogos.pt</a>, com dados da ANEPC. Toque para abrir o mapa em ecrã inteiro.</div>
   </section>
+
+  <a class="share-back" href="/">Ver a página completa da Meteo Almeirim →</a>
 
   <footer>
     <span>Dados da estação via <span id="srcName">Ecowitt</span> · atualiza a cada 5 minutos</span>
@@ -1183,6 +1199,15 @@ async function loadForecast(){
     box.innerHTML='<div class="note">Previsão indisponível de momento. <a href="https://www.meteoblue.com/pt/tempo/semana/almeirim_portugal_2271926" target="_blank" rel="noopener">Ver a previsão na meteoblue</a>.</div>';
   }
 }
+/* ---------- partilha (links para as redes sociais) ---------- */
+function toast(msg){const t=document.createElement("div");t.className="share-toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest(".share-btn");if(!b)return;
+  const key=b.dataset.share,url=location.origin+"/"+key+"/";
+  const title=key==="previsao"?"Previsão para 7 dias em Almeirim":"Qualidade do ar em Almeirim agora";
+  try{if(navigator.share){await navigator.share({title,url});return}}catch(err){if(err&&err.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(url);toast("Link copiado: "+url)}catch(err){prompt("Copie o link:",url)}
+});
 loadForecast(); setInterval(loadForecast,30*60*1000);
 // a leitura principal primeiro; o detetor de trovoadas aproveita-a
 load().then(loadLightning); setInterval(load,5*60*1000);

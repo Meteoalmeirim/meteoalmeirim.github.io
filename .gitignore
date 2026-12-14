@@ -1,0 +1,5 @@
+node_modules/
+# gerados automaticamente pelo GitHub a cada publicação
+site/partilha/
+site/previsao/
+site/qualidade-ar/

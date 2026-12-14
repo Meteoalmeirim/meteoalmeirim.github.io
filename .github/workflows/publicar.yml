@@ -44,6 +44,11 @@ jobs:
         run: node tools/previsao.mjs
       - name: Lista de imagens do radar do IPMA
         run: node tools/radar-ipma.mjs
+      - name: Páginas e imagens para partilhar nas redes sociais
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-audit --no-fund @resvg/resvg-js@2.6.2
+          node tools/partilha.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
