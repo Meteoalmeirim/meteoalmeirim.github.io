@@ -27,7 +27,9 @@ body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px
 .wrap{max-width:1040px;margin:0 auto;padding-block:20px 40px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   display:flex;flex-direction:column;gap:28px}
-.banner{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;border-radius:4px;margin-bottom:-12px}
+.banner-link{display:block;margin-bottom:-12px}
+.banner-link:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.banner{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:3/1;object-fit:cover;border-radius:4px}
 header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
 .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 h1{font-family:var(--display);font-weight:700;font-size:clamp(24px,4vw,34px);line-height:1.1;margin:4px 0 0;text-wrap:balance}
@@ -127,7 +129,7 @@ section h3{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .share-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;font-size:14px;z-index:1000}
 .share-back{display:none;font-weight:600;color:var(--accent);text-decoration:none;padding:12px 0}
 body[data-only] .wrap>*{display:none}
-body[data-only] .wrap>.banner{display:block}
+body[data-only] .wrap>.banner-link{display:block}
 body[data-only] .wrap>header{display:flex}
 body[data-only] .wrap>footer,body[data-only] .wrap>.share-back{display:block}
 body[data-only="previsao"] .wrap>#secPrevisao{display:block}
@@ -257,7 +259,7 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--accent);padding:
 <body>
 
 <div class="wrap">
-  <img class="banner" src="cabecalho-1000.jpg" srcset="cabecalho-1000.jpg 1000w, cabecalho.jpg 2172w" sizes="(max-width:1040px) 100vw, 1040px" width="2172" height="724" alt="Meteo Almeirim: meteorologia, previsão, alertas e dados em tempo real">
+  <a class="banner-link" href="/" aria-label="Ir para a página principal da Meteo Almeirim"><img class="banner" src="cabecalho-1000.jpg" srcset="cabecalho-1000.jpg 1000w, cabecalho.jpg 2172w" sizes="(max-width:1040px) 100vw, 1040px" width="2172" height="724" alt="Meteo Almeirim: meteorologia, previsão, alertas e dados em tempo real"></a>
   <header>
     <div>
       <div class="eyebrow">Estação IALMEI2 · Ecowitt WS90 + WH57 + WH46D</div>
